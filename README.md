@@ -1,7 +1,5 @@
 <div align="center">
 
-**WorldGuard** 7.0.22 | **Minecraft** <ins>26.3</ins>
-
 ![WGTranslator](wgtranslator-logo.png)
 
 </div>
@@ -85,20 +83,7 @@ commands are registered on plugin startup via WorldEdit's outdated system and ca
 Due to this same system, some strings cannot be translated at all. 
 For example, the string "Too few arguments." when typing `/rg f` is sent by WorldEdit itself.
 
-The keys in the `messages.yml` file might seem randomly scattered. 
-To some extent, that's true - 
-they were formed based on WorldGuard's code and only occasionally grouped into something logical.
-
-Some blocks of text strangely consist of multiple lines. 
-This isn't my whim - WorldGuard itself assembles such text pieces into something coherent.
-
-Messages that are built into WorldGuard's components (hover texts, region info, flag lists and so on) 
-use Adventure's components, so click and hover events from MiniMessage work there, but `place` does not.
-Messages handed over to WorldEdit as plain strings (like the ones shown while a region is being saved, 
-`onFailure` messages, kick and ban reasons, flag errors) are converted to the legacy format: 
-colors and decorations survive, events and `place` do not.
-
-Technically, the rest of the stuff mentioned can be fixed using various tricks and Java's reflection, 
-but that would significantly increase the project's complexity, which I wouldn't be very happy about - 
-I envisioned it as a small fork that doesn't change anything at the core of WorldGuard's operation, 
-so that the project can be easily updated to the latest versions of the original plugin.
+Messages built into components (hover texts, region info, flag lists, etc.) support MiniMessage click and hover 
+events, but `place` does not apply to them. Messages passed to WorldEdit or Bukkit as plain strings 
+(wait and failure messages, command exceptions, kick and ban reasons, flag errors) are converted to the legacy 
+format: colors and decorations survive, events and `place` do not.
