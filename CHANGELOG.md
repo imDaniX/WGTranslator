@@ -1,12 +1,30 @@
 # Changelog
 
+## 7.0.22
+
+* Fixed error when Bukkit moves a player after they have disconnected.
+* Fixed poplar boats not being treated as vehicles for some flags.
+* Further improved caching to improve potential edge cases.
+* Replaced PlayerLoginEvent on Paper to prevent warnings. Requires recent Paper builds to function.
+* Fixed the `/wg report` command failing on Minecraft 26.4
+* Fixed an edge case with polygonal regions whose max edge sits on a chunk's first row.
+
+## 7.0.21
+
+* Improved protection checks for placing cushions.
+* Fixed straw beds not being treated as beds for certain flags.
+* Fixed cases where creepers could lose tracking of players who triggered them to explode.
+* Improved caching to ensure unloaded worlds are not kept around in memory longer than necessary.
+* Improved Folia detection to better detect Folia forks.
+* Fixed errors on Folia caused by complex cross-world block interactions.
+
 ## 7.0.20
 
 * Require 26.3+.
 * Fixed poplar boats causing errors in some situations.
 * Support Paper's new EntityBreakEvent (used for cushion destruction) in protection.
 * Improved handling of buckets on waterlogged blocks when sneaking.
-* Fixed a Folia error caused by entity actions occuring across Folia region boundaries.
+* Fixed a Folia error caused by entity actions occurring across Folia region boundaries.
 * Improved command feedback when setting a state flag to "none".
 
 ## 7.0.19

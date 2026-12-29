@@ -246,7 +246,7 @@ public class EventAbstractionListener extends AbstractListener {
         BlockState previousState = event.getBlockReplacedState();
 
         // Some blocks, like tall grass and fire, get replaced
-        if (previousState.getType() != Material.AIR && previousState.getType() != event.getBlockReplacedState().getType()) {
+        if (previousState.getType() != Material.AIR && previousState.getType() != event.getBlockPlaced().getType()) {
             Events.fireToCancel(event, new BreakBlockEvent(event, create(event.getPlayer()), previousState.getLocation(), previousState.getType()));
         }
 
@@ -1271,6 +1271,12 @@ public class EventAbstractionListener extends AbstractListener {
                 entityType = EntityType.OAK_BOAT;
             }
             Events.fireToCancel(event, new SpawnEntityEvent(event, cause, placed.getLocation().add(0.5, 0, 0.5), entityType));
+            return;
+        }
+
+        // Handle created cushions
+        if (item != null && Materials.isCushion(item.getType())) {
+            Events.fireToCancel(event, new SpawnEntityEvent(event, cause, placed.getLocation().add(0.5, 0, 0.5), EntityType.CUSHION));
             return;
         }
 
