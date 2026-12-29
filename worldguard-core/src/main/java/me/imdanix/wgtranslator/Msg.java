@@ -4,7 +4,8 @@ import com.sk89q.minecraft.util.commands.CommandException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.TextComponent;
-import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.StyleBuilderApplicable;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
@@ -257,8 +258,8 @@ public enum Msg {
     REGION__INFO__FETCHING("Fetching region info"),
 
     REGION__INFO__FLAGS__CLICK_TO_SET("Click to set flag"),
-    REGION__INFO__ACTION__FLAGS(true, "<{color}><hover:show_text:'Click to set a flag'><click:run_command:'{command}'>[Flags]", "color", "command"),
-    REGION__INFO__FLAGS__ENTRY(true, "<{color}>{name}: <yellow>{value}", "color", "name", "value"),
+    REGION__INFO__ACTION__FLAGS(true, "{color}<hover:show_text:'Click to set a flag'><click:run_command:'{command}'>[Flags]", "color", "command"),
+    REGION__INFO__FLAGS__ENTRY(true, "{color}{name}: <yellow>{value}", "color", "name", "value"),
     REGION__INFO__FLAGS__NONE("(none)"),
     REGION__INFO__FLAGS__SEPARATOR(true, ", "),
 
@@ -434,6 +435,7 @@ public enum Msg {
     private final String defaultMsg;
     private final boolean miniMessage;
     private final String[] placeholders;
+    private final String[] tagPlaceholders;
     private volatile Compiled current;
 
     Msg(String def, String... phs) {
@@ -444,8 +446,10 @@ public enum Msg {
         defaultMsg = def;
         this.miniMessage = miniMessage;
         placeholders = new String[phs.length];
+        tagPlaceholders = new String[phs.length];
         for (int i = 0; i < phs.length; i++) {
             placeholders[i] = "{" + phs[i] + "}";
+            tagPlaceholders[i] = "<" + phs[i] + ">";
         }
         current = compile(getDefaultMessage());
     }
@@ -544,10 +548,15 @@ public enum Msg {
         Message.Serializer serializer = compiled.serializer;
         if (serializer == Message.Serializer.MINIMESSAGE) {
             TagResolver resolver = resolver(args);
-            return new Rendered(
-                    Message.Serializer.deserializeMiniMessage(compiled.mainTags, resolver),
-                    compiled.subTags == null ? null : Message.Serializer.deserializeMiniMessage(compiled.subTags, resolver)
-            );
+            Component main = Message.Serializer.deserializeMiniMessage(compiled.mainTags, resolver);
+            Component sub = compiled.subTags == null ? null : Message.Serializer.deserializeMiniMessage(compiled.subTags, resolver);
+            if (compiled.hasClick) {
+                main = replaceClickEvents(main, args);
+                if (sub != null) {
+                    sub = replaceClickEvents(sub, args);
+                }
+            }
+            return new Rendered(main, sub);
         }
         return new Rendered(fill(compiled.main, args), compiled.sub == null ? null : fill(compiled.sub, args));
     }
@@ -557,7 +566,7 @@ public enum Msg {
         if (!(template instanceof TextComponent text)) {
             return template.children(children);
         }
-        List<Piece> pieces = split(text.content());
+        List<Piece> pieces = split(text.content(), placeholders);
         if (pieces.stream().noneMatch(piece -> piece.placeholder >= 0)) {
             return template.children(children);
         }
@@ -570,8 +579,8 @@ public enum Msg {
 
     private String tags(String text) {
         String result = text;
-        for (String placeholder : placeholders) {
-            result = result.replace(placeholder, "<" + placeholder.substring(1, placeholder.length() - 1) + ">");
+        for (int i = 0; i < placeholders.length; i++) {
+            result = result.replace(placeholders[i], tagPlaceholders[i]);
         }
         return result;
     }
@@ -581,26 +590,76 @@ public enum Msg {
         List<TagResolver> resolvers = new ArrayList<>();
         for (int i = 0; i < placeholders.length && i < args.length; i++) {
             String name = placeholders[i].substring(1, placeholders[i].length() - 1);
-            String value = String.valueOf(args[i]);
-            if (args[i] instanceof ComponentLike like) {
+            if (args[i] instanceof StyleBuilderApplicable style) {
+                resolvers.add(Placeholder.styling(name, style));
+            } else if (args[i] instanceof ComponentLike like) {
                 resolvers.add(Placeholder.component(name, like));
-            } else if (value.indexOf('§') >= 0) {
-                resolvers.add(Placeholder.component(name, Message.Serializer.fromLegacy(value)));
             } else {
-                resolvers.add(Placeholder.parsed(name, MiniMessage.miniMessage().escapeTags(value)));
+                resolvers.add(Placeholder.unparsed(name, String.valueOf(args[i])));
             }
         }
         return TagResolver.resolver(resolvers);
     }
 
-    private List<Piece> split(String text) {
+    private Component replaceClickEvents(Component component, Object[] args) {
+        ClickEvent<?> click = component.clickEvent();
+        if (click != null) {
+            click = replaceClickEvent(click, args);
+        }
+        List<Component> children = component.children();
+        if (!children.isEmpty()) {
+            children = children.stream().map(child -> replaceClickEvents(child, args)).toList();
+        }
+        return click == component.clickEvent() && children == component.children()
+                ? component
+                : component.clickEvent(click).children(children);
+    }
+
+    private ClickEvent<?> replaceClickEvent(ClickEvent<?> click, Object[] args) {
+        if (!(click.payload() instanceof ClickEvent.Payload.Text text)) {
+            return click;
+        }
+        String value = text.value();
+        List<Piece> pieces = split(value, tagPlaceholders);
+        if (pieces.stream().noneMatch(piece -> piece.placeholder >= 0)) {
+            return click;
+        }
+        StringBuilder replaced = new StringBuilder(value.length());
+        for (Piece piece : pieces) {
+            if (piece.placeholder < 0 || piece.placeholder >= args.length) {
+                replaced.append(piece.text);
+            } else {
+                replaced.append(args[piece.placeholder]);
+            }
+        }
+        String result = replaced.toString();
+        ClickEvent.Action<?> action = click.action();
+        if (action == ClickEvent.Action.RUN_COMMAND) {
+            return ClickEvent.runCommand(result);
+        }
+        if (action == ClickEvent.Action.SUGGEST_COMMAND) {
+            return ClickEvent.suggestCommand(result);
+        }
+        if (action == ClickEvent.Action.COPY_TO_CLIPBOARD) {
+            return ClickEvent.copyToClipboard(result);
+        }
+        if (action == ClickEvent.Action.OPEN_URL) {
+            return ClickEvent.openUrl(result);
+        }
+        if (action == ClickEvent.Action.OPEN_FILE) {
+            return ClickEvent.openFile(result);
+        }
+        return click;
+    }
+
+    private List<Piece> split(String text, String[] tokens) {
         List<Piece> pieces = new ArrayList<>();
         int from = 0;
         while (true) {
             int start = -1;
             int found = -1;
-            for (int i = 0; i < placeholders.length; i++) {
-                int index = text.indexOf(placeholders[i], from);
+            for (int i = 0; i < tokens.length; i++) {
+                int index = text.indexOf(tokens[i], from);
                 if (index >= 0 && (start < 0 || index < start)) {
                     start = index;
                     found = i;
@@ -612,8 +671,8 @@ public enum Msg {
             if (start > from) {
                 pieces.add(new Piece(from, text.substring(from, start), -1));
             }
-            pieces.add(new Piece(start, placeholders[found], found));
-            from = start + placeholders[found].length();
+            pieces.add(new Piece(start, tokens[found], found));
+            from = start + tokens[found].length();
         }
         if (from < text.length()) {
             pieces.add(new Piece(from, text.substring(from), -1));
@@ -633,6 +692,7 @@ public enum Msg {
         private final Message.Serializer serializer;
         private final String mainTags;
         private final String subTags;
+        private final boolean hasClick;
         private final Component main;
         private final Component sub;
 
@@ -641,6 +701,7 @@ public enum Msg {
             this.serializer = serializer;
             this.mainTags = mainTags;
             this.subTags = subTags;
+            this.hasClick = (mainTags != null && mainTags.contains("<click:")) || (subTags != null && subTags.contains("<click:"));
             this.main = serializer.deserialize(mainText);
             this.sub = subText == null ? null : serializer.deserialize(subText);
         }

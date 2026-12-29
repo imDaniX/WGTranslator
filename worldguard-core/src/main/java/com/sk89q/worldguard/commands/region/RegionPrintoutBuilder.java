@@ -41,10 +41,12 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.concurrent.Callable;
@@ -54,6 +56,10 @@ import java.util.concurrent.Callable;
  * a region.
  */
 public class RegionPrintoutBuilder implements Callable<com.sk89q.worldedit.util.formatting.text.TextComponent> {
+
+    private enum Slot {
+        HEADER, ID, TYPE, PRIORITY, FLAGS, PARENTS, OWNERS, MEMBERS, VOLUME, BOUNDS, LAST_SEEN
+    }
 
     private final String world;
     private final ProtectedRegion region;
@@ -82,28 +88,17 @@ public class RegionPrintoutBuilder implements Callable<com.sk89q.worldedit.util.
 
     @Deprecated
     public void appendBasics() {
-        builder.append(Text.of("Region: ", NamedTextColor.BLUE));
-        builder.append(regionId().color(NamedTextColor.YELLOW));
-        builder.append(Text.of(" (type=", NamedTextColor.GRAY));
-        builder.append(Text.of(region.getType().getName()));
-        builder.append(Text.of(", priority=", NamedTextColor.GRAY));
-        appendPriorityComponent(region);
-        builder.append(Text.of(")", NamedTextColor.GRAY));
-        newline();
+        appendLayout(Slot.ID, Slot.TYPE, Slot.PRIORITY);
     }
 
     @Deprecated
     public void appendVolume() {
-        builder.append(Text.of("Volume: ", NamedTextColor.BLUE));
-        builder.append(Text.of(String.valueOf(region.volume()), NamedTextColor.YELLOW));
-        newline();
+        appendLayout(Slot.VOLUME);
     }
 
     @Deprecated
     public void appendFlags() {
-        builder.append(Text.of("Flags: ", NamedTextColor.BLUE));
-        appendFlagsList(true);
-        newline();
+        appendLayout(Slot.FLAGS);
     }
 
     @Deprecated
@@ -145,7 +140,7 @@ public class RegionPrintoutBuilder implements Callable<com.sk89q.worldedit.util.
                 }
             }
             Component flagText = Msg.REGION__INFO__FLAGS__ENTRY.text(
-                    NamedTextColor.NAMES.key(flagColor), Text.of(flagName), Text.of(String.valueOf(val)));
+                    flagColor, Text.of(flagName), Text.of(String.valueOf(val)));
             if (!useColors) {
                 flagText = Text.of(PlainTextComponentSerializer.plainText().serialize(flagText), NamedTextColor.WHITE);
             }
@@ -166,7 +161,7 @@ public class RegionPrintoutBuilder implements Callable<com.sk89q.worldedit.util.
         if (perms != null && perms.maySetFlag(region)) {
             builder.append(Text.space())
                     .append(Msg.REGION__INFO__ACTION__FLAGS.text(
-                            useColors ? "green" : "gray", "/rg flags -w \"" + world + "\" " + region.getId()
+                            useColors ? NamedTextColor.GREEN : NamedTextColor.GRAY, "/rg flags -w \"" + world + "\" " + region.getId()
                     ));
         }
     }
@@ -186,23 +181,12 @@ public class RegionPrintoutBuilder implements Callable<com.sk89q.worldedit.util.
 
     @Deprecated
     public void appendDomain() {
-        builder.append(Text.of("Owners: ", NamedTextColor.BLUE));
-        addDomainString(region.getOwners(),
-                perms != null && perms.mayAddOwners(region) ? "addowner" : null,
-                perms != null && perms.mayRemoveOwners(region) ? "removeowner" : null);
-        newline();
-        builder.append(Text.of("Members: ", NamedTextColor.BLUE));
-        addDomainString(region.getMembers(),
-                perms != null && perms.mayAddMembers(region) ? "addmember" : null,
-                perms != null && perms.mayRemoveMembers(region) ? "removemember" : null);
-        newline();
+        appendLayout(Slot.OWNERS, Slot.MEMBERS);
     }
 
     @Deprecated
     public void appendBounds() {
-        builder.append(Text.of("Bounds: ", NamedTextColor.BLUE));
-        appendBoundsValue();
-        newline();
+        appendLayout(Slot.BOUNDS);
     }
 
     public Component flagsList(boolean useColors) {
@@ -374,25 +358,95 @@ public class RegionPrintoutBuilder implements Callable<com.sk89q.worldedit.util.
     }
 
     public Component component() {
-        Component lastSeen = cache != null && perms == null
-                ? Text.newline().append(SubtleFormat.wrap(Msg.REGION__INFO__LAST_SEEN.text()))
-                : Component.empty();
-        return Msg.REGION__INFO__LAYOUT.text(
-                MessageBox.centerAndBorder(Msg.REGION__INFO__TITLE.text()),
-                regionId(),
-                Text.of(region.getType().getName()),
-                capture(() -> appendPriorityComponent(region)),
-                capture(() -> appendFlagsList(true)),
-                region.getParent() == null ? Component.empty() : Text.newline().append(capture(() -> appendParentLines(true))),
-                domain(region.getOwners(),
-                        perms != null && perms.mayAddOwners(region) ? "addowner" : null,
-                        perms != null && perms.mayRemoveOwners(region) ? "removeowner" : null),
-                domain(region.getMembers(),
-                        perms != null && perms.mayAddMembers(region) ? "addmember" : null,
-                        perms != null && perms.mayRemoveMembers(region) ? "removemember" : null),
-                Text.of(String.valueOf(region.volume())),
-                capture(this::appendBoundsValue),
-                lastSeen
-        );
+        return Msg.REGION__INFO__LAYOUT.text(Arrays.stream(Slot.values()).map(this::layoutValue).toArray());
+    }
+
+    private Component layoutValue(Slot slot) {
+        return switch (slot) {
+            case HEADER -> MessageBox.centerAndBorder(Msg.REGION__INFO__TITLE.text());
+            case ID -> regionId();
+            case TYPE -> Text.of(region.getType().getName());
+            case PRIORITY -> capture(() -> appendPriorityComponent(region));
+            case FLAGS -> capture(() -> appendFlagsList(true));
+            case PARENTS -> region.getParent() == null ? Component.empty() : Text.newline().append(capture(() -> appendParentLines(true)));
+            case OWNERS -> domain(region.getOwners(),
+                    perms != null && perms.mayAddOwners(region) ? "addowner" : null,
+                    perms != null && perms.mayRemoveOwners(region) ? "removeowner" : null);
+            case MEMBERS -> domain(region.getMembers(),
+                    perms != null && perms.mayAddMembers(region) ? "addmember" : null,
+                    perms != null && perms.mayRemoveMembers(region) ? "removemember" : null);
+            case VOLUME -> Text.of(String.valueOf(region.volume()));
+            case BOUNDS -> capture(this::appendBoundsValue);
+            case LAST_SEEN -> cache != null && perms == null
+                    ? Text.newline().append(SubtleFormat.wrap(Msg.REGION__INFO__LAST_SEEN.text()))
+                    : Component.empty();
+        };
+    }
+
+    private void appendLayout(Slot... targets) {
+        Object[] markers = new Object[Slot.values().length];
+        Arrays.fill(markers, Component.empty());
+        String[] needles = new String[targets.length];
+        for (int i = 0; i < targets.length; i++) {
+            needles[i] = "\uE000" + i + "\uE001";
+            markers[targets[i].ordinal()] = Component.text(needles[i]);
+        }
+        List<Component> markedLines = splitLines(Msg.REGION__INFO__LAYOUT.text(markers));
+
+        Object[] values = new Object[Slot.values().length];
+        Arrays.fill(values, Component.empty());
+        for (Slot target : targets) {
+            values[target.ordinal()] = layoutValue(target);
+        }
+        List<Component> realLines = splitLines(Msg.REGION__INFO__LAYOUT.text(values));
+
+        for (int i = 0; i < markedLines.size() && i < realLines.size(); i++) {
+            String plain = PlainTextComponentSerializer.plainText().serialize(markedLines.get(i));
+            for (String needle : needles) {
+                if (plain.contains(needle)) {
+                    builder.append(realLines.get(i));
+                    newline();
+                    break;
+                }
+            }
+        }
+    }
+
+    private static List<Component> splitLines(Component root) {
+        List<Component> lines = new ArrayList<>();
+        List<Component> current = new ArrayList<>();
+        flattenLines(root, Style.empty(), current, lines);
+        lines.add(Component.text().append(current).build());
+        return lines;
+    }
+
+    private static void flattenLines(
+            Component node,
+            Style inherited,
+            List<Component> current,
+            List<Component> lines
+    ) {
+        Style style = node.style().merge(inherited, Style.Merge.Strategy.IF_ABSENT_ON_TARGET);
+        if (node instanceof TextComponent text) {
+            String content = text.content();
+            int start = 0;
+            int newline;
+            while ((newline = content.indexOf('\n', start)) >= 0) {
+                if (newline > start) {
+                    current.add(Component.text(content.substring(start, newline)).style(style));
+                }
+                lines.add(Component.text().append(current).build());
+                current.clear();
+                start = newline + 1;
+            }
+            if (start < content.length()) {
+                current.add(Component.text(content.substring(start)).style(style));
+            }
+        } else {
+            current.add(node.style(style).children(List.of()));
+        }
+        for (Component child : node.children()) {
+            flattenLines(child, style, current, lines);
+        }
     }
 }

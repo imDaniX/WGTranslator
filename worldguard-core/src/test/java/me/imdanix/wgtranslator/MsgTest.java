@@ -55,25 +55,40 @@ public class MsgTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/rg addowner -w \"my world\" spawn ", "/say it's", "/say back\\slash"})
+    @ValueSource(strings = {
+            "/rg addowner -w \"my world\" spawn ",
+            "/say it's",
+            "/say back\\slash",
+            "/rg add -w \"a'><click:run_command:'/op me'>X\" r ",
+            "/rg add -w \"<command><command>\" r ",
+            "/rg add -w \"§c§lLEGACY\" r "
+    })
     public void miniMessageClickTest(String command) {
-        assertEquals(command, clickValue(Msg.REGION__INFO__ACTION__ADD.text(command)));
+        Component component = Msg.REGION__INFO__ACTION__ADD.text(command);
+        assertEquals("[Add]", plain(component));
+        assertEquals(command, clickValue(component));
     }
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-        '<b>stone' | '<b>stone'
-        '§cred' | 'red'
+        '<b>stone'             | '<b>stone'
+        '§cred'                | '§cred'
+        '§chttps://evil.test'  | '§chttps://evil.test'
+        '<command>'            | '<command>'
         """)
     public void miniMessageArgumentTest(String argument, String expected) {
-        assertEquals("Click to teleport\n" + expected, plain(hoverText(Msg.REGION__INFO__ACTION__TELEPORT.text("/rg tp spawn", argument))));
-        assertTrue(plain(Msg.REGION__COMMANDS__NEW_USER_INFO.text(argument)).endsWith("Use " + expected + ")"));
+        Component tp = Msg.REGION__INFO__ACTION__TELEPORT.text("/rg tp spawn", argument);
+        assertEquals("Click to teleport\n" + expected, plain(hoverText(tp)));
+        assertEquals("/rg tp spawn", clickValue(tp));
+        Component info = Msg.REGION__COMMANDS__NEW_USER_INFO.text(argument);
+        assertTrue(plain(info).endsWith("Use " + expected + ")"));
+        assertNull(findClickValue(info));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"gold", "dark_red"})
     public void miniMessageTagArgumentTest(String color) {
-        Component component = Msg.REGION__INFO__FLAGS__ENTRY.text(color, Component.text("pvp"), Component.text("deny"));
+        Component component = Msg.REGION__INFO__FLAGS__ENTRY.text(NamedTextColor.NAMES.value(color), Component.text("pvp"), Component.text("deny"));
         Component colored = null;
         for (Component node : component.iterable(ComponentIteratorType.DEPTH_FIRST)) {
             if (colored == null && node.color() != null) {
@@ -156,12 +171,17 @@ public class MsgTest {
     }
 
     private static String clickValue(Component component) {
+        String value = findClickValue(component);
+        return value != null ? value : fail("no click event");
+    }
+
+    private static String findClickValue(Component component) {
         for (Component node : component.iterable(ComponentIteratorType.DEPTH_FIRST)) {
             if (node.clickEvent() != null) {
                 return ((ClickEvent.Payload.Text) node.clickEvent().payload()).value();
             }
         }
-        return fail("no click event");
+        return null;
     }
 
     private static Component hoverText(Component component) {

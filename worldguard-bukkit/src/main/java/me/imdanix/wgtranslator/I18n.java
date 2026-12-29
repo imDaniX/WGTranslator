@@ -1,6 +1,7 @@
 package me.imdanix.wgtranslator;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.ParsingException;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
@@ -109,13 +110,14 @@ public class I18n implements CommandExecutor {
         }
         List<String> errors = new ArrayList<>();
         for (Msg msg : Msg.values()) {
-            Message message = null;
+            boolean loaded = false;
             try {
-                message = parse(cfg, msg.asSection());
-            } catch (IllegalArgumentException e) {
+                loaded = msg.setMessage(parse(cfg, msg.asSection()));
+            } catch (IllegalArgumentException | ParsingException e) {
                 Bukkit.getLogger().warning("[WGTranslator] Invalid message '" + msg.asSection() + "': " + e.getMessage());
+                msg.setMessage(null);
             }
-            if (!msg.setMessage(message)) {
+            if (!loaded) {
                 errors.add(msg.asSection());
             }
         }

@@ -57,7 +57,6 @@ public record Message(String text, @Nullable Type type, @Nullable Serializer ser
                 .hexCharacter('#')
                 .hexColors()
                 .useUnusualXRepeatedCharacterHexFormat()
-                .extractUrls()
                 .build();
         private static final MiniMessage MINI = MiniMessage.miniMessage();
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-**WorldGuard** 7.0.20 | **Minecraft** <ins>26.3</ins>
+**WorldGuard** 7.0.22 | **Minecraft** <ins>26.3</ins>
 
 ![WGTranslator](wgtranslator-logo.png)
 
@@ -73,7 +73,7 @@ region.info.layout:
     {flags}
 region.info.flags.entry:
   serializer: MINIMESSAGE
-  text: '<{color}>{name} <dark_gray>=<yellow> {value}'
+  text: '{color}{name} <dark_gray>=<yellow> {value}'
 ```
 
 `{parents}` and `{last-seen}` are optional and carry their own leading new line, so place them right after the previous placeholder.
