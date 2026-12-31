@@ -267,12 +267,12 @@ public enum Msg {
 
     REGION__INFO__LAYOUT(true, """
             {header}
-            <blue>Region: <yellow>{id}<gray> (type=<white>{type}<gray>, priority={priority}<gray>)
-            <blue>Flags: {flags}{parents}
-            <blue>Owners: {owners}
-            <blue>Members: {members}
-            <blue>Volume: <yellow>{volume}
-            <blue>Bounds: {bounds}{last-seen}""",
+            <blue>Region:</blue> <yellow>{id}<gray> (type=<white>{type}<gray>, priority={priority}<gray>)
+            <blue>Flags:</blue> {flags}{parents}
+            <blue>Owners:</blue> {owners}
+            <blue>Members:</blue> {members}
+            <blue>Volume:</blue> <yellow>{volume}
+            <blue>Bounds:</blue> {bounds}{last-seen}""",
             "header", "id", "type", "priority", "flags", "parents", "owners", "members", "volume", "bounds", "last-seen"
     ),
 

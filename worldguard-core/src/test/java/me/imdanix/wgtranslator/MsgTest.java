@@ -100,20 +100,27 @@ public class MsgTest {
 
     @Test
     public void layoutTest() {
+        Component sep = Msg.REGION__INFO__FLAGS__SEPARATOR.text();
         Component component = Msg.REGION__INFO__LAYOUT.text(
                 Component.text("=== Info ==="), Component.text("spawn"), "cuboid", Component.text("5"),
-                Component.text("pvp: deny"), Component.empty(), Component.text("me"), Component.empty(),
+                Component.text().append(Component.text("pvp: deny"), sep, Component.text("tnt: deny")).build(),
+                Component.empty(),
+                Component.text().append(Component.text("me", NamedTextColor.YELLOW), Component.text(", "), Component.text("you", NamedTextColor.YELLOW)).build(),
+                Component.empty(),
                 Component.text("10"), Component.text("0 -> 1"), Component.empty());
         assertEquals("""
                 === Info ===
                 Region: spawn (type=cuboid, priority=5)
-                Flags: pvp: deny
-                Owners: me
+                Flags: pvp: deny, tnt: deny
+                Owners: me, you
                 Members:\s
                 Volume: 10
                 Bounds: 0 -> 1""",
                 plain(component)
         );
+        String legacy = Message.Serializer.toLegacy(component);
+        assertTrue(legacy.contains("pvp: deny§r, tnt: deny") || legacy.contains("pvp: deny, tnt: deny"), legacy);
+        assertFalse(legacy.contains("§9, "), legacy);
     }
 
     @Test

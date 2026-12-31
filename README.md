@@ -66,8 +66,8 @@ region.info.layout:
   serializer: MINIMESSAGE
   text: |-
     {header}
-    <blue>Region: <yellow>{id} <gray>[{type}]
-    <blue>Owners: {owners}
+    <blue>Region:</blue> <yellow>{id} <gray>[{type}]
+    <blue>Owners:</blue> {owners}
     {flags}
 region.info.flags.entry:
   serializer: MINIMESSAGE
