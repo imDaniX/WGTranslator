@@ -118,7 +118,7 @@ public enum Msg {
     PAGINATION__EMPTY("No results found."),
     PAGINATION__INVALID_PAGE("Invalid page number"),
     PAGINATION__NAVIGATE("Click to navigate"),
-    PAGINATION__PAGE("&ePage &6{page}&r of &6{pages}", "page", "pages"),
+    PAGINATION__PAGE("&ePage &6{page}&e of &6{pages}", "page", "pages"),
 
     REGION__BYPASS__DISABLED("You are no longer bypassing region protection."),
     REGION__BYPASS__ENABLED("You are now bypassing region protection (as long as you have permission)."),
@@ -164,9 +164,9 @@ public enum Msg {
 
     REGION__FLAGS__CHANGE("Click to change"),
     REGION__FLAGS__CONSEQUENCES(true, """
-            <red>Setting this flag may have unintended consequences.</red>
+            <red>Setting this flag may have unintended consequences.
             Please read the documentation and set this flag manually if you really intend to.
-            (Hint: You do not need to set this to protect the region!)"""
+            (Hint: You do not need to set this to protect the region!)</red>"""
     ),
     REGION__FLAGS__FAIL("Failed to get region flags"),
     REGION__FLAGS__INHERITED__DEFAULT(true, "<u>Default</u> value"),
@@ -228,7 +228,7 @@ public enum Msg {
             <aqua><click:open_url:'https://worldguard.enginehub.org/en/latest/regions/flags/#overrides'>this documentation page</click></aqua>."""
     ),
 
-    REGION__FLAG__CURRENT_LIST(true, "<gray>(Current flags: {flags}<gray>)", "flags"),
+    REGION__FLAG__CURRENT_LIST(true, "<gray>(Current flags: </gray>{flags}<gray>)</gray>", "flags"),
 
     REGION__FLAG__ERROR__EMPTY("You cannot use -e(mpty) with a flag value."),
     REGION__FLAG__ERROR__NO_GROUP("Region flag '{flag}' does not have a group flag!", "flag"),
@@ -267,11 +267,11 @@ public enum Msg {
 
     REGION__INFO__LAYOUT(true, """
             {header}
-            <blue>Region:</blue> <yellow>{id}<gray> (type=<white>{type}<gray>, priority={priority}<gray>)
+            <blue>Region:</blue> <yellow>{id}</yellow> <gray>(type=<white>{type}</white>, priority={priority})</gray>
             <blue>Flags:</blue> {flags}{parents}
             <blue>Owners:</blue> {owners}
             <blue>Members:</blue> {members}
-            <blue>Volume:</blue> <yellow>{volume}
+            <blue>Volume:</blue> <yellow>{volume}</yellow>
             <blue>Bounds:</blue> {bounds}{last-seen}""",
             "header", "id", "type", "priority", "flags", "parents", "owners", "members", "volume", "bounds", "last-seen"
     ),
@@ -352,8 +352,14 @@ public enum Msg {
     REGION__MIGRATEUUID__ERROR("Error encountered while migrating: {message}", "message"),
     REGION__MIGRATEUUID__PERFORMING("Now performing migration... this may take a while."),
 
-    REGION__PARENT__INHERITANCE__CURRENT(true, "<gray>(Current inheritance:\n{tree}<gray>)", "tree"),
-    REGION__PARENT__INHERITANCE__ON(true, "<gray>(Current inheritance on '{parent}':\n{tree}<gray>)", "parent", "tree"),
+    REGION__PARENT__INHERITANCE__CURRENT(true, """
+            <gray>(Current inheritance:</gray>
+            {tree}
+            <gray>)</gray>""", "tree"),
+    REGION__PARENT__INHERITANCE__ON(true, """
+            <gray>(Current inheritance on '{parent}':</gray>
+            {tree}
+            <gray>)</gray>""", "parent", "tree"),
     REGION__PARENT__ERROR__CIRCULAR("Uh oh! Setting '{parent}' to be the parent of '{child}' would cause circular inheritance.", "parent", "child"),
     REGION__PARENT__ORPHANED(" Region is now orphaned."),
     REGION__PARENT__SET("Inheritance set for region '{region}'.", "region"),

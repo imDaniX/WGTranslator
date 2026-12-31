@@ -118,9 +118,16 @@ public class MsgTest {
                 Bounds: 0 -> 1""",
                 plain(component)
         );
-        String legacy = Message.Serializer.toLegacy(component);
-        assertTrue(legacy.contains("pvp: deny§r, tnt: deny") || legacy.contains("pvp: deny, tnt: deny"), legacy);
-        assertFalse(legacy.contains("§9, "), legacy);
+        assertEquals("""
+                === Info ===
+                §9Region:§r §espawn§r §7(type=§fcuboid§7, priority=5)§r
+                §9Flags:§r pvp: deny, tnt: deny
+                §9Owners:§r §eme§r, §eyou§r
+                §9Members:§r\s
+                §9Volume:§r §e10§r
+                §9Bounds:§r 0 -> 1""",
+                Message.Serializer.toLegacy(component)
+        );
     }
 
     @Test

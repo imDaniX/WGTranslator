@@ -241,7 +241,11 @@ public class RegionPrintoutBuilder implements Callable<com.sk89q.worldedit.util.
 
             // Put (parent)
             if (!cur.equals(region)) {
-                builder.append(Msg.REGION__INFO__PARENT__SUFFIX.text(capture(() -> appendPriorityComponent(cur))));
+                Component suffix = Msg.REGION__INFO__PARENT__SUFFIX.text(capture(() -> appendPriorityComponent(cur)));
+                if (!useColors) {
+                    suffix = Text.of(PlainTextComponentSerializer.plainText().serialize(suffix), NamedTextColor.WHITE);
+                }
+                builder.append(suffix);
             }
             if (last != null && cur.equals(region) && perms != null && perms.maySetParent(cur, last)) {
                 builder.append(Text.space());
